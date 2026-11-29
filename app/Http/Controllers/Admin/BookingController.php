@@ -64,7 +64,7 @@ class BookingController extends Controller
 
     public function show(Request $request, Booking $booking): Response
     {
-        $booking->load(['flightGroup.airline:id,name,code', 'flightGroup.groupType:id,name', 'flightGroup.legs', 'passengers', 'payments.bankAccount', 'agency', 'user:id,name']);
+        $booking->load(['flightGroup.airline:id,name,code,logo_path', 'flightGroup.groupType:id,name', 'flightGroup.legs', 'passengers', 'payments.bankAccount', 'agency', 'user:id,name']);
 
         return Inertia::render('admin/bookings/Show', [
             'booking' => [

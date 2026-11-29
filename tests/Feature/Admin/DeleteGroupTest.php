@@ -38,7 +38,7 @@ class DeleteGroupTest extends TestCase
         $this->assertSoftDeleted($group);
         $this->actingAs($this->admin)->get('/admin/groups')->assertInertia(fn (AssertableInertia $page) => $page->has('groups.data', 0));
         $this->actingAs($this->admin)->get("/admin/groups/{$group->id}/edit")->assertNotFound();
-        $this->actingAs($agent)->get('/groups')->assertInertia(fn (AssertableInertia $page) => $page->has('groups.data', 0));
+        $this->actingAs($agent)->get('/groups')->assertInertia(fn (AssertableInertia $page) => $page->has('blocks', 0));
         $this->actingAs($agent)->get("/groups/{$group->id}")->assertNotFound();
     }
 

@@ -42,7 +42,7 @@ class DashboardController extends Controller
         $onSale = FlightGroup::query()
             ->bookable()
             ->withSeatsTaken()
-            ->with(['airline:id,name,code', 'groupType:id,name', 'legs'])
+            ->with(['airline:id,name,code,logo_path', 'groupType:id,name', 'legs'])
             ->orderBy('departure_date')
             ->limit(30)
             ->get()

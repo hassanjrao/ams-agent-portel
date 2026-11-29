@@ -3,69 +3,66 @@
 namespace App\Http\Controllers\Agent;
 
 use App\Http\Controllers\Controller;
-use App\Models\Airline;
 use App\Models\FlightGroup;
-use App\Models\GroupType;
 use App\Presenters\GroupPresenter;
-use Illuminate\Database\Eloquent\Builder;
+use App\Services\GroupListing;
+use App\Services\GroupListingPdf;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class GroupController extends Controller
 {
+    public function __construct(private GroupListing $listing) {}
+
     /**
-     * Everything on sale, soonest first, filtered by category, airline, month and route.
+     * Everything on sale in blocks of one airline and route, like a group-ticket board:
+     * category tabs, airline and route checkboxes, a departure date and a search box.
      */
     public function index(Request $request): Response
     {
-        $filters = $request->validate([
-            'type' => ['nullable', 'integer'],
-            'airline' => ['nullable', 'integer'],
-            'month' => ['nullable', 'date_format:Y-m'],
-            'search' => ['nullable', 'string', 'max:40'],
-        ]);
-
-        $groups = FlightGroup::query()
-            ->bookable()
-            ->withSeatsTaken()
-            ->with(['airline:id,name,code', 'groupType:id,name', 'legs'])
-            ->when($filters['type'] ?? null, fn (Builder $q, $type) => $q->where('group_type_id', $type))
-            ->when($filters['airline'] ?? null, fn (Builder $q, $airline) => $q->where('airline_id', $airline))
-            ->when($filters['month'] ?? null, fn (Builder $q, $month) => $q
-                ->whereYear('departure_date', substr($month, 0, 4))
-                ->whereMonth('departure_date', substr($month, 5, 2)))
-            // "JED", "mux-jed" or "SV801": the route, or a flight on it.
-            ->when($filters['search'] ?? null, fn (Builder $q, $search) => $q->where(fn (Builder $q) => $q
-                ->where('sector', 'like', '%'.str_replace(' ', '-', trim($search)).'%')
-                ->orWhereHas('legs', fn (Builder $q) => $q->where('flight_number', 'like', '%'.str_replace(' ', '', $search).'%'))))
-            ->orderBy('departure_date')
-            ->orderBy('id')
-            ->paginate(12)
-            ->withQueryString();
-
-        $open = fn (Builder $q) => $q->bookable();
+        $filters = GroupListing::filters($this->validatedFilters($request));
+        $groups = $this->listing->groups($filters);
 
         return Inertia::render('agent/groups/Index', [
-            'groups' => $groups->through(fn (FlightGroup $g) => GroupPresenter::card($g)),
+            'blocks' => $this->listing->blocks($groups),
+            'total' => $groups->count(),
             'filters' => $filters,
-            // Category tabs carry how many groups each has on sale.
-            'groupTypes' => GroupType::query()
-                ->where('is_active', true)
-                ->withCount(['flightGroups as open_count' => $open])
-                ->orderBy('sort_order')
-                ->get(['id', 'name']),
-            'airlines' => Airline::query()
-                ->whereHas('flightGroups', $open)
-                ->orderBy('name')
-                ->get(['id', 'name', 'code']),
-            'months' => FlightGroup::query()
-                ->bookable()
-                ->orderBy('departure_date')
-                ->pluck('departure_date')
-                ->map(fn ($date) => $date->format('Y-m'))
-                ->unique()
-                ->values(),
+            'categories' => $this->listing->categories(),
+            'options' => $this->listing->options($filters),
+        ]);
+    }
+
+    /**
+     * The same list as a landscape PDF, for an agency to send on to its customers.
+     */
+    public function pdf(Request $request, GroupListingPdf $pdf): HttpResponse
+    {
+        $filters = GroupListing::filters($this->validatedFilters($request));
+        $blocks = $this->listing->blocks($this->listing->groups($filters));
+
+        return response($pdf->render($blocks, $filters), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$pdf->filename().'"',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validatedFilters(Request $request): array
+    {
+        return $request->validate([
+            'type' => ['nullable', 'integer'],
+            'airlines' => ['nullable', 'array', 'max:50'],
+            'airlines.*' => ['integer'],
+            'sectors' => ['nullable', 'array', 'max:50'],
+            'sectors.*' => ['string', 'max:40'],
+            'date' => ['nullable', 'date_format:Y-m-d'],
+            'search' => ['nullable', 'string', 'max:40'],
         ]);
     }
 
@@ -76,7 +73,7 @@ class GroupController extends Controller
     {
         abort_unless($flightGroup->isBookable(), 404);
 
-        $flightGroup->load(['airline:id,name,code', 'groupType:id,name', 'legs'])->loadSum(['bookings as seats_taken' => fn ($q) => $q->holdingSeats()], 'seats');
+        $flightGroup->load(['airline:id,name,code,logo_path', 'groupType:id,name', 'legs'])->loadSum(['bookings as seats_taken' => fn ($q) => $q->holdingSeats()], 'seats');
 
         return Inertia::render('agent/groups/Show', [
             'group' => GroupPresenter::card($flightGroup),

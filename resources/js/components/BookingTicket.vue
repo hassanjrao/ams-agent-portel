@@ -56,6 +56,7 @@ defineProps<{ booking: BookingDetail }>();
                     <AirlineMark
                         :code="booking.group.airline.code"
                         :name="booking.group.airline.name"
+                        :logo="booking.group.airline.logo"
                     />
                     <div>
                         <p class="text-lg leading-tight font-extrabold">

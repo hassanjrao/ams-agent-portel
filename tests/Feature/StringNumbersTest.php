@@ -46,8 +46,8 @@ class StringNumbersTest extends TestCase
 
         $this->actingAs($agent)->get('/groups')
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('groups.data.0.adult_fare', 180000)
-                ->where('groups.data.0.seats_available', 9)
-                ->where('groups.data.0.discount', 2000));
+                ->where('blocks.0.groups.0.adult_fare', 180000)
+                ->where('blocks.0.groups.0.seats_available', 9)
+                ->where('blocks.0.groups.0.discount', 2000));
     }
 }

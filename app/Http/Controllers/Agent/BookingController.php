@@ -76,7 +76,7 @@ class BookingController extends Controller
     {
         Gate::authorize('view', $booking);
 
-        $booking->load(['flightGroup.airline:id,name,code', 'flightGroup.groupType:id,name', 'flightGroup.legs', 'passengers', 'payments.bankAccount', 'agency', 'user:id,name']);
+        $booking->load(['flightGroup.airline:id,name,code,logo_path', 'flightGroup.groupType:id,name', 'flightGroup.legs', 'passengers', 'payments.bankAccount', 'agency', 'user:id,name']);
 
         return Inertia::render('agent/bookings/Show', [
             'booking' => BookingPresenter::detail($booking, $request->user()),

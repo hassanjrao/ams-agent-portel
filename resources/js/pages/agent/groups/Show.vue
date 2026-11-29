@@ -175,6 +175,7 @@ const errors = computed(() => form.errors as Partial<Record<string, string>>);
                             <AirlineMark
                                 :code="group.airline.code"
                                 :name="group.airline.name"
+                                :logo="group.airline.logo"
                             />
                             <div>
                                 <h1

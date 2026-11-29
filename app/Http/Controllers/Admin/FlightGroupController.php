@@ -38,7 +38,7 @@ class FlightGroupController extends Controller
         ]);
 
         $groups = FlightGroup::query()
-            ->with(['airline:id,name,code', 'groupType:id,name', 'supplier:id,name', 'legs'])
+            ->with(['airline:id,name,code,logo_path', 'groupType:id,name', 'supplier:id,name', 'legs'])
             ->withSeatsTaken()
             ->withSum(['bookings as seats_confirmed' => fn (Builder $q) => $q->where('status', BookingStatus::Confirmed)], 'seats')
             ->when($filters['type'] ?? null, fn (Builder $q, $type) => $q->where('group_type_id', $type))

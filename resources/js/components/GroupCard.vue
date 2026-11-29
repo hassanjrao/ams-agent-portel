@@ -24,6 +24,7 @@ defineProps<{ group: GroupCard }>();
                     <AirlineMark
                         :code="group.airline.code"
                         :name="group.airline.name"
+                        :logo="group.airline.logo"
                     />
                     <div>
                         <p class="text-lg leading-tight font-extrabold">

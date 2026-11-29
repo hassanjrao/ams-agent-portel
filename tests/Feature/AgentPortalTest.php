@@ -133,9 +133,9 @@ class AgentPortalTest extends TestCase
         $this->actingAs($this->agent)->get("/groups/{$draft->id}")->assertNotFound();
         $this->actingAs($this->agent)->get('/groups')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('agent/groups/Index')
-            ->has('groups.data', 1)
-            ->where('groups.data.0.id', $this->group->id)
-            ->missing('groups.data.0.supplier_pnr'));
+            ->has('blocks', 1)->has('blocks.0.groups', 1)
+            ->where('blocks.0.groups.0.id', $this->group->id)
+            ->missing('blocks.0.groups.0.supplier_pnr'));
     }
 
     public function test_an_agency_only_sees_its_own_bookings_and_receipts(): void

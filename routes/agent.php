@@ -15,6 +15,8 @@ Route::middleware(['auth', 'agent', 'free-plan'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('groups', [GroupController::class, 'index'])->name('groups.index');
+    // Before groups/{flightGroup}, so "pdf" isn't taken for a group id.
+    Route::get('groups/pdf', [GroupController::class, 'pdf'])->name('groups.pdf');
     Route::get('groups/{flightGroup}', [GroupController::class, 'show'])->name('groups.show');
     Route::post('groups/{flightGroup}/bookings', [BookingController::class, 'store'])->name('bookings.store');
 

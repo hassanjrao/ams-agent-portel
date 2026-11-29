@@ -149,7 +149,7 @@ class OptionalNamesAndDiscountTest extends TestCase
         $this->assertSame(505000, (int) LedgerEntry::query()->where('booking_id', $booking->id)->value('debit'));
 
         $this->actingAs($this->agent)->get('/groups')
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('groups.data.0.discount', 20000));
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('blocks.0.groups.0.discount', 20000));
     }
 
     public function test_a_discount_never_makes_a_booking_negative(): void

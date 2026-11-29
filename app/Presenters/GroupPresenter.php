@@ -20,7 +20,7 @@ class GroupPresenter
             'id' => $group->id,
             'sector' => $group->sector,
             'group_type' => $group->groupType->name,
-            'airline' => $group->airline->only('name', 'code'),
+            'airline' => [...$group->airline->only('name', 'code'), 'logo' => $group->airline->logo_url],
             'departure_date' => $group->departure_date->toDateString(),
             'return_date' => $group->return_date?->toDateString(),
             'duration_days' => $group->duration_days,

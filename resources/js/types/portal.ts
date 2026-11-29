@@ -39,7 +39,7 @@ export type GroupCard = {
     id: number;
     sector: string;
     group_type: string;
-    airline: { name: string; code: string };
+    airline: { name: string; code: string; logo: string | null };
     departure_date: string;
     return_date: string | null;
     duration_days: number | null;
