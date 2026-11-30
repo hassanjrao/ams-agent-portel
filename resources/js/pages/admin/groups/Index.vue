@@ -274,7 +274,7 @@ const showStatus = computed(() => filters.status === 'all');
                 class="flex shrink-0 items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold whitespace-nowrap transition"
                 :class="
                     filters.status === tab.value
-                        ? 'bg-ink text-cream shadow-sm dark:bg-gold dark:text-night'
+                        ? 'tab-active'
                         : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 "
                 @click="filters.status = tab.value"
@@ -325,7 +325,7 @@ const showStatus = computed(() => filters.status === 'all');
         <div class="flex flex-wrap items-center gap-2">
             <Button
                 variant="outline"
-                class="2xl:hidden"
+                class="min-[1700px]:hidden"
                 @click="showFilters = !showFilters"
                 ><SlidersHorizontal /> Filters
                 <span
@@ -357,10 +357,10 @@ const showStatus = computed(() => filters.status === 'all');
             >
         </div>
 
-        <div class="grid items-start gap-5 2xl:grid-cols-[15rem_1fr]">
+        <div class="grid items-start gap-5 min-[1700px]:grid-cols-[15rem_1fr]">
             <!-- Sidebar: airlines, sectors, source and suppliers, each with counts. -->
             <aside
-                class="panel flex-col gap-5 p-4 sm:flex-row sm:flex-wrap 2xl:sticky 2xl:top-20 2xl:flex 2xl:flex-col 2xl:flex-nowrap"
+                class="panel flex-col gap-5 p-4 min-[1700px]:sticky min-[1700px]:top-20 min-[1700px]:flex min-[1700px]:flex-col min-[1700px]:flex-nowrap sm:flex-row sm:flex-wrap"
                 :class="showFilters ? 'flex' : 'hidden'"
             >
                 <section class="min-w-48 flex-1">
@@ -402,7 +402,9 @@ const showStatus = computed(() => filters.status === 'all');
                     </div>
                 </section>
 
-                <section class="min-w-48 flex-1 2xl:border-t 2xl:pt-4">
+                <section
+                    class="min-w-48 flex-1 min-[1700px]:border-t min-[1700px]:pt-4"
+                >
                     <h2 class="mb-2 text-sm font-bold">Sectors</h2>
                     <div
                         class="flex max-h-64 flex-col gap-1 overflow-y-auto pr-1"
@@ -438,7 +440,9 @@ const showStatus = computed(() => filters.status === 'all');
                     </div>
                 </section>
 
-                <section class="min-w-48 flex-1 2xl:border-t 2xl:pt-4">
+                <section
+                    class="min-w-48 flex-1 min-[1700px]:border-t min-[1700px]:pt-4"
+                >
                     <h2 class="mb-2 text-sm font-bold">Source</h2>
                     <div class="flex flex-col gap-1">
                         <label
@@ -521,7 +525,7 @@ const showStatus = computed(() => filters.status === 'all');
 
             <div class="flex min-w-0 flex-col gap-4">
                 <div class="panel overflow-x-auto">
-                    <table class="data-table">
+                    <table class="data-table data-table-brand">
                         <thead>
                             <tr>
                                 <th class="px-3 py-3 font-medium">Departure</th>

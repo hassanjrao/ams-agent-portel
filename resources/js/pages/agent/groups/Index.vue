@@ -171,7 +171,7 @@ const activeFilters = computed(
                 class="shrink-0 rounded-full border px-4 py-2 text-sm font-semibold whitespace-nowrap transition"
                 :class="
                     filters.type === null
-                        ? 'border-ink bg-ink text-cream dark:border-gold dark:bg-gold dark:text-night'
+                        ? 'tab-active'
                         : 'bg-card hover:border-gold/50'
                 "
                 @click="filters.type = null"
@@ -185,7 +185,7 @@ const activeFilters = computed(
                 class="shrink-0 rounded-full border px-4 py-2 text-sm font-semibold whitespace-nowrap transition"
                 :class="
                     filters.type === category.id
-                        ? 'border-ink bg-ink text-cream dark:border-gold dark:bg-gold dark:text-night'
+                        ? 'tab-active'
                         : 'bg-card hover:border-gold/50'
                 "
                 @click="filters.type = category.id"
@@ -365,7 +365,7 @@ const activeFilters = computed(
                         </Button>
                     </div>
                     <div
-                        class="hidden gap-x-3 bg-ink px-[31px] py-2.5 text-[11px] font-semibold tracking-wide text-cream uppercase xl:grid xl:grid-cols-[6rem_5.5rem_minmax(11rem,1fr)_4rem_3rem_2.5rem_2.5rem_7rem_6.5rem] dark:bg-secondary"
+                        class="hidden gap-x-3 bg-gradient-to-r from-brown to-brown-light px-[31px] py-2.5 text-[11px] font-semibold tracking-wide text-cream uppercase xl:grid xl:grid-cols-[6rem_5.5rem_minmax(11rem,1fr)_4rem_3rem_2.5rem_2.5rem_7rem_6.5rem] dark:from-secondary dark:to-secondary"
                     >
                         <span>Date</span>
                         <span>Flight</span>

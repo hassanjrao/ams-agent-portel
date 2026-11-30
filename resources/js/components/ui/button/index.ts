@@ -8,8 +8,10 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
+        // AMS gold, not black: the brand's call to action. White text needs the deeper golds
+        // (gold to gold-dark) to stay readable.
         default:
-          "bg-primary text-primary-foreground hover:bg-primary/90",
+          "bg-gradient-to-br from-gold to-gold-dark text-white shadow-sm shadow-gold-dark/30 [text-shadow:0_1px_1px_rgb(0_0_0/0.15)] hover:from-gold-dark hover:to-gold-dark hover:shadow-md",
         destructive:
           "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
         outline:

@@ -24,6 +24,9 @@
     --color-gold: #c8962b;
     --color-gold-light: #e5c06a;
     --color-gold-dark: #93661a;
+    /* Warm brown: table header bars and selected tabs, softer than ink. */
+    --color-brown: #5a4128;
+    --color-brown-light: #7a5a33;
     --color-rust: #7a3410;
     --color-globe: #1f4fa0;
     --color-night: #15100a;
@@ -216,6 +219,14 @@
     /* A data table: quiet header, roomy rows, hover tint. */
     .data-table {
         @apply w-full text-sm;
+    }
+    /* A data table with the warm brown header bar (the groups lists). */
+    .data-table.data-table-brand thead {
+        @apply bg-gradient-to-r from-brown to-brown-light text-cream/90 dark:from-secondary dark:to-secondary dark:text-muted-foreground;
+    }
+    /* A selected tab or page: warm brown, never black. */
+    .tab-active {
+        @apply border-brown bg-gradient-to-r from-brown to-brown-light text-cream shadow-sm dark:border-gold dark:from-gold dark:to-gold dark:text-night;
     }
     .data-table thead {
         @apply bg-muted/60 text-left text-[11px] font-semibold tracking-wider text-muted-foreground uppercase;

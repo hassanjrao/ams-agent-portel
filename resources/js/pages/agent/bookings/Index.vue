@@ -115,7 +115,7 @@ function release() {
                     class="rounded-full px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition"
                     :class="
                         filters.status === tab.value
-                            ? 'bg-ink text-cream dark:bg-gold dark:text-night'
+                            ? 'tab-active'
                             : 'text-muted-foreground hover:text-foreground'
                     "
                     @click="filters.status = tab.value"

@@ -26,11 +26,7 @@ const label = (text: string) =>
                     v-if="link.url"
                     :href="link.url"
                     preserve-scroll
-                    :class="
-                        link.active
-                            ? 'bg-primary text-primary-foreground'
-                            : 'hover:bg-accent'
-                    "
+                    :class="link.active ? 'tab-active' : 'hover:bg-accent'"
                     class="min-w-8 rounded-md border px-2.5 py-1 text-center"
                     >{{ label(link.label) }}</Link
                 >
