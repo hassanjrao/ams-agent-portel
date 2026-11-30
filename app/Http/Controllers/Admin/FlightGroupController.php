@@ -13,6 +13,7 @@ use App\Models\FlightGroupLeg;
 use App\Models\GroupType;
 use App\Models\Supplier;
 use App\Presenters\GroupPresenter;
+use App\Services\AdminGroupListing;
 use App\Services\FlightGroupService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -25,31 +26,27 @@ class FlightGroupController extends Controller
 {
     public function __construct(private FlightGroupService $groups) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, AdminGroupListing $listing): Response
     {
-        $filters = $request->validate([
+        $filters = AdminGroupListing::filters($request->validate([
+            'status' => ['nullable', 'string', Rule::in(AdminGroupListing::STATUSES)],
             'type' => ['nullable', 'integer'],
-            'status' => ['nullable', Rule::enum(GroupStatus::class)],
-            'search' => ['nullable', 'string', 'max:60'],
+            'airlines' => ['nullable', 'array', 'max:50'],
+            'airlines.*' => ['integer'],
+            'sectors' => ['nullable', 'array', 'max:50'],
+            'sectors.*' => ['string', 'max:40'],
             'sourcing' => ['nullable', Rule::enum(GroupSourcing::class)],
+            'suppliers' => ['nullable', 'array', 'max:50'],
+            'suppliers.*' => ['integer'],
             'supplier' => ['nullable', 'integer'],
-            // Past departures are hidden unless asked for: the list is mostly about what's still selling.
+            'search' => ['nullable', 'string', 'max:60'],
             'past' => ['nullable', 'boolean'],
-        ]);
+        ]));
 
-        $groups = FlightGroup::query()
+        $groups = $listing->query($filters)
             ->with(['airline:id,name,code,logo_path', 'groupType:id,name', 'supplier:id,name', 'legs'])
             ->withSeatsTaken()
             ->withSum(['bookings as seats_confirmed' => fn (Builder $q) => $q->where('status', BookingStatus::Confirmed)], 'seats')
-            ->when($filters['type'] ?? null, fn (Builder $q, $type) => $q->where('group_type_id', $type))
-            ->when($filters['status'] ?? null, fn (Builder $q, $status) => $q->where('status', $status))
-            ->when($filters['sourcing'] ?? null, fn (Builder $q, $sourcing) => $q->where('sourcing', $sourcing))
-            ->when($filters['supplier'] ?? null, fn (Builder $q, $supplier) => $q->where('supplier_id', $supplier))
-            ->when($filters['search'] ?? null, fn (Builder $q, $search) => $q->where(fn (Builder $q) => $q
-                ->where('sector', 'like', "%{$search}%")
-                ->orWhere('supplier_pnr', 'like', "%{$search}%")
-                ->orWhereHas('legs', fn (Builder $q) => $q->where('flight_number', 'like', '%'.str_replace(' ', '', $search).'%'))))
-            ->unless($filters['past'] ?? false, fn (Builder $q) => $q->whereDate('departure_date', '>=', today()))
             ->orderBy('departure_date')
             ->orderBy('id')
             ->paginate(25)
@@ -62,7 +59,7 @@ class FlightGroupController extends Controller
                 'departure_date' => $g->departure_date->toDateString(),
                 'return_date' => $g->return_date?->toDateString(),
                 'duration_days' => $g->duration_days,
-                'airline' => $g->airline->only('name', 'code'),
+                'airline' => [...$g->airline->only('name', 'code'), 'logo' => $g->airline->logo_url],
                 'group_type' => $g->groupType->name,
                 'total_seats' => $g->total_seats,
                 'seats_confirmed' => (int) $g->seats_confirmed,
@@ -78,9 +75,10 @@ class FlightGroupController extends Controller
                 'status' => $g->status->value,
             ]),
             'filters' => $filters,
-            'groupTypes' => GroupType::query()->orderBy('sort_order')->get(['id', 'name']),
+            'statusCounts' => $listing->statusCounts($filters),
+            'categoryCounts' => $listing->categoryCounts($filters),
+            'options' => $listing->options($filters),
             'defaultHoldMinutes' => config('portal.hold_minutes'),
-            'suppliers' => Supplier::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 

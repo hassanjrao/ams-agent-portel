@@ -143,8 +143,9 @@ function submit() {
                                 :href="
                                     admin.groups.index({
                                         query: {
+                                            status: 'all',
                                             sourcing: 'outsourced',
-                                            supplier: supplier.id,
+                                            suppliers: [supplier.id],
                                             past: 1,
                                         },
                                     })

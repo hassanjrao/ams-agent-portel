@@ -365,7 +365,7 @@ const activeFilters = computed(
                         </Button>
                     </div>
                     <div
-                        class="hidden gap-x-3 bg-ink px-5 py-2.5 text-[11px] font-semibold tracking-wide text-cream uppercase xl:grid xl:grid-cols-[6rem_5.5rem_minmax(11rem,1fr)_4rem_3rem_2.5rem_2.5rem_7rem_6.5rem] dark:bg-secondary"
+                        class="hidden gap-x-3 bg-ink px-[31px] py-2.5 text-[11px] font-semibold tracking-wide text-cream uppercase xl:grid xl:grid-cols-[6rem_5.5rem_minmax(11rem,1fr)_4rem_3rem_2.5rem_2.5rem_7rem_6.5rem] dark:bg-secondary"
                     >
                         <span>Date</span>
                         <span>Flight</span>
@@ -377,12 +377,17 @@ const activeFilters = computed(
                         <span class="text-right">Fare</span>
                         <span></span>
                     </div>
-                    <div class="divide-y">
-                        <GroupTicketRow
+                    <!-- Each group its own card, so two groups never read as one.
+                         The header above is padded to line up with the cards' columns
+                         (10px strip padding + 1px card border + 20px row padding). -->
+                    <div class="flex flex-col gap-2.5 bg-muted/60 p-2.5">
+                        <div
                             v-for="group in block.groups"
                             :key="group.id"
-                            :group="group"
-                        />
+                            class="overflow-hidden rounded-xl border bg-card shadow-xs transition hover:border-gold/50 hover:shadow-md"
+                        >
+                            <GroupTicketRow :group="group" />
+                        </div>
                     </div>
                 </section>
 

@@ -9,13 +9,15 @@ import {
     Plus,
     Search,
     Send,
+    SlidersHorizontal,
     Ticket,
     Trash2,
+    X,
 } from '@lucide/vue';
 import { computed, reactive, ref, watch } from 'vue';
+import AirlineMark from '@/components/AirlineMark.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import CopyGroupButton from '@/components/CopyGroupButton.vue';
-import NativeSelect from '@/components/NativeSelect.vue';
 import Pagination from '@/components/Pagination.vue';
 import PaymentWindowDialog from '@/components/PaymentWindowDialog.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
@@ -23,7 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatDate, formatPKR, formatWeekday } from '@/lib/format';
 import admin from '@/routes/admin';
-import type { Leg, Option, Paginated } from '@/types/portal';
+import type { Leg, Paginated } from '@/types/portal';
 
 type GroupRow = {
     id: number;
@@ -31,7 +33,7 @@ type GroupRow = {
     departure_date: string;
     return_date: string | null;
     duration_days: number | null;
-    airline: { name: string; code: string };
+    airline: { name: string; code: string; logo: string | null };
     group_type: string;
     total_seats: number;
     seats_confirmed: number;
@@ -46,19 +48,38 @@ type GroupRow = {
     status: 'draft' | 'published' | 'closed';
 };
 
+type Status = 'all' | 'published' | 'draft' | 'closed';
+
 const props = defineProps<{
     groups: Paginated<GroupRow>;
     filters: {
-        type?: string;
-        status?: string;
-        search?: string;
-        past?: string;
-        sourcing?: string;
-        supplier?: string;
+        status: Status;
+        type: number | null;
+        airlines: number[];
+        sectors: string[];
+        sourcing: 'direct' | 'outsourced' | null;
+        suppliers: number[];
+        search: string | null;
+        past: boolean;
     };
-    groupTypes: Option[];
+    statusCounts: Record<Status, number>;
+    categoryCounts: {
+        all: number;
+        categories: { id: number; name: string; count: number }[];
+    };
+    options: {
+        airlines: {
+            id: number;
+            name: string;
+            code: string;
+            logo: string | null;
+            count: number;
+        }[];
+        sectors: { sector: string; count: number }[];
+        sourcing: { all: number; direct: number; outsourced: number };
+        suppliers: { id: number; name: string; count: number }[];
+    };
     defaultHoldMinutes: number;
-    suppliers: Option[];
 }>();
 
 defineOptions({
@@ -67,44 +88,99 @@ defineOptions({
     },
 });
 
+const statusTabs: { value: Status; label: string }[] = [
+    { value: 'all', label: 'All' },
+    { value: 'published', label: 'Published' },
+    { value: 'draft', label: 'Draft' },
+    { value: 'closed', label: 'Closed' },
+];
+
 const filters = reactive({
-    type: props.filters.type ?? '',
-    status: props.filters.status ?? '',
-    search: props.filters.search ?? '',
-    past: props.filters.past === '1',
+    status: props.filters.status,
+    type: props.filters.type,
+    airlines: [...props.filters.airlines],
+    sectors: [...props.filters.sectors],
     sourcing: props.filters.sourcing ?? '',
-    supplier: props.filters.supplier ?? '',
+    suppliers: [...props.filters.suppliers],
+    search: props.filters.search ?? '',
+    past: props.filters.past,
 });
 
-// A supplier only narrows outsourced groups, so picking direct clears it.
+// Suppliers only narrow outsourced groups, so choosing "Direct" lets them go.
 watch(
     () => filters.sourcing,
     (sourcing) => {
-        if (sourcing !== 'outsourced') {
-            filters.supplier = '';
+        if (sourcing === 'direct') {
+            filters.suppliers = [];
         }
     },
 );
 
 let timer: ReturnType<typeof setTimeout> | undefined;
-watch(filters, () => {
-    clearTimeout(timer);
-    // Wait for typing to pause before reloading the list.
-    timer = setTimeout(() => {
-        router.get(
-            admin.groups.index.url(),
-            {
-                type: filters.type || undefined,
-                status: filters.status || undefined,
-                search: filters.search || undefined,
-                past: filters.past ? 1 : undefined,
-                sourcing: filters.sourcing || undefined,
-                supplier: filters.supplier || undefined,
-            },
-            { preserveState: true, preserveScroll: true, replace: true },
-        );
-    }, 300);
-});
+watch(
+    filters,
+    () => {
+        clearTimeout(timer);
+        // Wait for typing to pause before reloading the list.
+        timer = setTimeout(() => {
+            router.get(
+                admin.groups.index.url(),
+                {
+                    status: filters.status,
+                    type: filters.type ?? undefined,
+                    airlines: filters.airlines.length
+                        ? filters.airlines
+                        : undefined,
+                    sectors: filters.sectors.length
+                        ? filters.sectors
+                        : undefined,
+                    sourcing: filters.sourcing || undefined,
+                    suppliers: filters.suppliers.length
+                        ? filters.suppliers
+                        : undefined,
+                    search: filters.search.trim() || undefined,
+                    past: filters.past ? 1 : undefined,
+                },
+                { preserveState: true, preserveScroll: true, replace: true },
+            );
+        }, 300);
+    },
+    { deep: true },
+);
+
+function toggle<T>(list: T[], value: T) {
+    const i = list.indexOf(value);
+    if (i === -1) {
+        list.push(value);
+    } else {
+        list.splice(i, 1);
+    }
+}
+
+const sideFilters = computed(
+    () =>
+        filters.airlines.length +
+        filters.sectors.length +
+        filters.suppliers.length +
+        (filters.sourcing ? 1 : 0),
+);
+const anyFilter = computed(
+    () => sideFilters.value > 0 || !!filters.search || filters.past,
+);
+
+function clear() {
+    Object.assign(filters, {
+        airlines: [],
+        sectors: [],
+        sourcing: '',
+        suppliers: [],
+        search: '',
+        past: false,
+    });
+}
+
+// On narrower screens the sidebar folds away behind a button.
+const showFilters = ref(false);
 
 function setStatus(group: GroupRow, status: GroupRow['status']) {
     router.patch(
@@ -162,6 +238,9 @@ const closeOpen = computed({
         }
     },
 });
+
+// The status column only earns its place on the "All" tab.
+const showStatus = computed(() => filters.status === 'all');
 </script>
 
 <template>
@@ -184,221 +263,476 @@ const closeOpen = computed({
             </Button>
         </div>
 
+        <!-- Status tabs: Published by default. -->
+        <div
+            class="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border bg-card p-1"
+        >
+            <button
+                v-for="tab in statusTabs"
+                :key="tab.value"
+                type="button"
+                class="flex shrink-0 items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold whitespace-nowrap transition"
+                :class="
+                    filters.status === tab.value
+                        ? 'bg-ink text-cream shadow-sm dark:bg-gold dark:text-night'
+                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                "
+                @click="filters.status = tab.value"
+            >
+                {{ tab.label }}
+                <span
+                    class="rounded-full px-1.5 text-xs tabular-nums"
+                    :class="
+                        filters.status === tab.value
+                            ? 'bg-white/15'
+                            : 'bg-muted'
+                    "
+                    >{{ statusCounts[tab.value] }}</span
+                >
+            </button>
+        </div>
+
+        <!-- Category tabs. -->
+        <div class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            <button
+                type="button"
+                class="shrink-0 rounded-full border px-4 py-2 text-sm font-semibold whitespace-nowrap transition"
+                :class="
+                    filters.type === null
+                        ? 'border-gold bg-gold/15 text-foreground'
+                        : 'bg-card hover:border-gold/50'
+                "
+                @click="filters.type = null"
+            >
+                All categories ({{ categoryCounts.all }})
+            </button>
+            <button
+                v-for="category in categoryCounts.categories"
+                :key="category.id"
+                type="button"
+                class="shrink-0 rounded-full border px-4 py-2 text-sm font-semibold whitespace-nowrap transition"
+                :class="
+                    filters.type === category.id
+                        ? 'border-gold bg-gold/15 text-foreground'
+                        : 'bg-card hover:border-gold/50'
+                "
+                @click="filters.type = category.id"
+            >
+                {{ category.name }} ({{ category.count }})
+            </button>
+        </div>
+
         <div class="flex flex-wrap items-center gap-2">
-            <div class="relative w-full sm:w-64">
+            <Button
+                variant="outline"
+                class="2xl:hidden"
+                @click="showFilters = !showFilters"
+                ><SlidersHorizontal /> Filters
+                <span
+                    v-if="sideFilters"
+                    class="rounded-full bg-gold px-1.5 text-[11px] font-bold text-night"
+                    >{{ sideFilters }}</span
+                ></Button
+            >
+            <div class="relative w-full sm:w-72">
                 <Search
                     class="absolute top-2.5 left-2.5 size-4 text-muted-foreground"
                 />
                 <Input
                     v-model="filters.search"
-                    placeholder="Route, flight or PNR"
+                    placeholder="Route, flight, airline or PNR"
                     class="pl-8"
                 />
             </div>
-            <NativeSelect v-model="filters.type" class="w-full sm:w-48">
-                <option value="">All categories</option>
-                <option
-                    v-for="type in groupTypes"
-                    :key="type.id"
-                    :value="String(type.id)"
-                >
-                    {{ type.name }}
-                </option>
-            </NativeSelect>
-            <NativeSelect v-model="filters.status" class="w-full sm:w-40">
-                <option value="">All statuses</option>
-                <option value="draft">Draft</option>
-                <option value="published">Published</option>
-                <option value="closed">Closed</option>
-            </NativeSelect>
-            <NativeSelect v-model="filters.sourcing" class="w-full sm:w-44">
-                <option value="">Direct &amp; outsourced</option>
-                <option value="direct">Direct (AMS)</option>
-                <option value="outsourced">Outsourced</option>
-            </NativeSelect>
-            <NativeSelect
-                v-if="filters.sourcing === 'outsourced'"
-                v-model="filters.supplier"
-                class="w-full sm:w-48"
-            >
-                <option value="">All suppliers</option>
-                <option
-                    v-for="supplier in suppliers"
-                    :key="supplier.id"
-                    :value="String(supplier.id)"
-                >
-                    {{ supplier.name }}
-                </option>
-            </NativeSelect>
             <label class="flex items-center gap-2 text-sm">
                 <input
                     v-model="filters.past"
                     type="checkbox"
-                    class="size-4 rounded border-input"
+                    class="size-4 rounded border-input accent-gold-dark"
                 />
                 Show departed
             </label>
+            <Button v-if="anyFilter" variant="ghost" size="sm" @click="clear"
+                ><X /> Clear filters</Button
+            >
         </div>
 
-        <div class="panel overflow-x-auto">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th class="px-4 py-3 font-medium">Departure</th>
-                        <th class="px-4 py-3 font-medium">Route</th>
-                        <th class="px-4 py-3 font-medium">Seats</th>
-                        <th class="px-4 py-3 text-right font-medium">
-                            Adult fare
-                        </th>
-                        <th class="px-4 py-3 font-medium">Pay within</th>
-                        <th class="px-4 py-3 font-medium">Status</th>
-                        <th class="px-4 py-3 text-right">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y">
-                    <tr v-for="group in groups.data" :key="group.id">
-                        <td class="px-4 py-3 whitespace-nowrap">
-                            <div class="font-medium">
-                                {{ formatDate(group.departure_date) }}
-                            </div>
-                            <div class="text-xs text-muted-foreground">
-                                {{ formatWeekday(group.departure_date) }}
-                                <template v-if="group.duration_days">
-                                    · {{ group.duration_days }} days</template
-                                >
-                            </div>
-                        </td>
-                        <td class="px-4 py-3">
-                            <div class="font-medium">{{ group.sector }}</div>
-                            <div class="text-xs text-muted-foreground">
-                                {{ group.airline.name }} ·
-                                {{ group.group_type }}
-                            </div>
+        <div class="grid items-start gap-5 2xl:grid-cols-[15rem_1fr]">
+            <!-- Sidebar: airlines, sectors, source and suppliers, each with counts. -->
+            <aside
+                class="panel flex-col gap-5 p-4 sm:flex-row sm:flex-wrap 2xl:sticky 2xl:top-20 2xl:flex 2xl:flex-col 2xl:flex-nowrap"
+                :class="showFilters ? 'flex' : 'hidden'"
+            >
+                <section class="min-w-48 flex-1">
+                    <h2 class="mb-2 text-sm font-bold">Airlines</h2>
+                    <div
+                        class="flex max-h-64 flex-col gap-1 overflow-y-auto pr-1"
+                    >
+                        <label
+                            v-for="airline in options.airlines"
+                            :key="airline.id"
+                            class="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-muted"
+                        >
+                            <input
+                                type="checkbox"
+                                class="size-4 shrink-0 rounded border-input accent-gold-dark"
+                                :checked="filters.airlines.includes(airline.id)"
+                                @change="toggle(filters.airlines, airline.id)"
+                            />
+                            <AirlineMark
+                                :code="airline.code"
+                                :name="airline.name"
+                                :logo="airline.logo"
+                                size="sm"
+                            />
+                            <span class="min-w-0 flex-1 truncate">{{
+                                airline.name
+                            }}</span>
                             <span
-                                class="mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                                :class="
-                                    group.sourcing === 'direct'
-                                        ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
-                                        : 'bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300'
-                                "
+                                class="text-xs text-muted-foreground tabular-nums"
+                                >{{ airline.count }}</span
                             >
-                                <component
-                                    :is="
-                                        group.sourcing === 'direct'
-                                            ? Building
-                                            : Handshake
-                                    "
-                                    class="size-3"
-                                />
-                                {{
-                                    group.sourcing === 'direct'
-                                        ? 'Direct'
-                                        : (group.supplier ?? 'Outsourced')
-                                }}
-                            </span>
-                        </td>
-                        <td class="px-4 py-3 whitespace-nowrap">
-                            <div class="font-medium tabular-nums">
-                                {{ group.seats_available }} left of
-                                {{ group.total_seats }}
-                            </div>
-                            <div class="text-xs text-muted-foreground">
-                                {{ group.seats_confirmed }} confirmed ·
-                                {{ group.seats_held }} on hold
-                            </div>
-                        </td>
-                        <td
-                            class="px-4 py-3 text-right whitespace-nowrap tabular-nums"
+                        </label>
+                        <p
+                            v-if="options.airlines.length === 0"
+                            class="px-2 text-xs text-muted-foreground"
                         >
-                            {{ formatPKR(group.adult_fare) }}
-                            <div
-                                v-if="group.discount > 0"
-                                class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400"
-                            >
-                                −{{ formatPKR(group.discount) }} / booking
-                            </div>
-                        </td>
-                        <td class="px-4 py-3 whitespace-nowrap">
-                            <button
-                                type="button"
-                                class="group/window inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums transition hover:border-gold hover:bg-gold/10"
-                                :title="`Change how long agencies have to pay for ${group.sector}`"
-                                @click="windowFor = group"
-                            >
-                                <Clock class="size-3.5 text-gold-dark" />
-                                {{ group.hold_minutes }} min
-                                <Pencil
-                                    class="size-3 text-muted-foreground opacity-60 group-hover/window:opacity-100"
-                                />
-                            </button>
-                        </td>
-                        <td class="px-4 py-3">
-                            <StatusBadge :status="group.status" />
-                        </td>
-                        <td class="px-4 py-3">
-                            <div class="flex items-center justify-end gap-1.5">
-                                <Button
-                                    v-if="group.status !== 'published'"
-                                    size="sm"
-                                    @click="setStatus(group, 'published')"
-                                    ><Send /> Publish</Button
-                                >
-                                <Button
-                                    v-else
-                                    size="sm"
-                                    variant="outline"
-                                    class="text-destructive hover:text-destructive"
-                                    @click="closing = group"
-                                    ><Ban /> Close</Button
-                                >
-                                <Button size="sm" variant="outline" as-child>
-                                    <Link
-                                        :href="
-                                            admin.bookings.index({
-                                                query: { group: group.id },
-                                            })
-                                        "
-                                        ><Ticket /> Bookings</Link
-                                    >
-                                </Button>
-                                <CopyGroupButton :group="group" icon-only />
-                                <Button size="sm" variant="ghost" as-child>
-                                    <Link
-                                        :href="admin.groups.edit(group.id)"
-                                        aria-label="Edit group"
-                                        ><Pencil /> Edit</Link
-                                    >
-                                </Button>
-                                <Button
-                                    size="icon-sm"
-                                    variant="ghost"
-                                    class="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                                    :aria-label="`Delete group ${group.sector}`"
-                                    :title="`Delete ${group.sector}`"
-                                    @click="deleting = group"
-                                    ><Trash2
-                                /></Button>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr v-if="groups.data.length === 0">
-                        <td
-                            colspan="7"
-                            class="px-4 py-10 text-center text-muted-foreground"
-                        >
-                            No groups match these filters.
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+                            None.
+                        </p>
+                    </div>
+                </section>
 
-        <Pagination
-            :links="groups.links"
-            :from="groups.from"
-            :to="groups.to"
-            :total="groups.total"
-        />
+                <section class="min-w-48 flex-1 2xl:border-t 2xl:pt-4">
+                    <h2 class="mb-2 text-sm font-bold">Sectors</h2>
+                    <div
+                        class="flex max-h-64 flex-col gap-1 overflow-y-auto pr-1"
+                    >
+                        <label
+                            v-for="option in options.sectors"
+                            :key="option.sector"
+                            class="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-muted"
+                        >
+                            <input
+                                type="checkbox"
+                                class="size-4 shrink-0 rounded border-input accent-gold-dark"
+                                :checked="
+                                    filters.sectors.includes(option.sector)
+                                "
+                                @change="toggle(filters.sectors, option.sector)"
+                            />
+                            <span
+                                class="min-w-0 flex-1 truncate font-semibold"
+                                >{{ option.sector }}</span
+                            >
+                            <span
+                                class="text-xs text-muted-foreground tabular-nums"
+                                >{{ option.count }}</span
+                            >
+                        </label>
+                        <p
+                            v-if="options.sectors.length === 0"
+                            class="px-2 text-xs text-muted-foreground"
+                        >
+                            None.
+                        </p>
+                    </div>
+                </section>
+
+                <section class="min-w-48 flex-1 2xl:border-t 2xl:pt-4">
+                    <h2 class="mb-2 text-sm font-bold">Source</h2>
+                    <div class="flex flex-col gap-1">
+                        <label
+                            v-for="choice in [
+                                {
+                                    value: '',
+                                    label: 'Direct & outsourced',
+                                    count: options.sourcing.all,
+                                },
+                                {
+                                    value: 'direct',
+                                    label: 'Direct (AMS)',
+                                    count: options.sourcing.direct,
+                                },
+                                {
+                                    value: 'outsourced',
+                                    label: 'Outsourced',
+                                    count: options.sourcing.outsourced,
+                                },
+                            ]"
+                            :key="choice.value"
+                            class="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-muted"
+                        >
+                            <input
+                                v-model="filters.sourcing"
+                                type="radio"
+                                name="sourcing"
+                                :value="choice.value"
+                                class="size-4 shrink-0 accent-gold-dark"
+                            />
+                            <span class="flex-1">{{ choice.label }}</span>
+                            <span
+                                class="text-xs text-muted-foreground tabular-nums"
+                                >{{ choice.count }}</span
+                            >
+                        </label>
+                    </div>
+
+                    <template
+                        v-if="
+                            filters.sourcing !== 'direct' &&
+                            options.suppliers.length
+                        "
+                    >
+                        <h3
+                            class="mt-3 mb-1 px-2 text-xs font-semibold text-muted-foreground"
+                        >
+                            Suppliers
+                        </h3>
+                        <div
+                            class="flex max-h-48 flex-col gap-1 overflow-y-auto pr-1"
+                        >
+                            <label
+                                v-for="supplier in options.suppliers"
+                                :key="supplier.id"
+                                class="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-muted"
+                            >
+                                <input
+                                    type="checkbox"
+                                    class="size-4 shrink-0 rounded border-input accent-gold-dark"
+                                    :checked="
+                                        filters.suppliers.includes(supplier.id)
+                                    "
+                                    @change="
+                                        toggle(filters.suppliers, supplier.id)
+                                    "
+                                />
+                                <span class="min-w-0 flex-1 truncate">{{
+                                    supplier.name
+                                }}</span>
+                                <span
+                                    class="text-xs text-muted-foreground tabular-nums"
+                                    >{{ supplier.count }}</span
+                                >
+                            </label>
+                        </div>
+                    </template>
+                </section>
+            </aside>
+
+            <div class="flex min-w-0 flex-col gap-4">
+                <div class="panel overflow-x-auto">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th class="px-3 py-3 font-medium">Departure</th>
+                                <th class="px-3 py-3 font-medium">Route</th>
+                                <th class="px-3 py-3 font-medium">Seats</th>
+                                <th class="px-3 py-3 text-right font-medium">
+                                    Adult fare
+                                </th>
+                                <th class="px-3 py-3 font-medium">
+                                    Pay within
+                                </th>
+                                <th
+                                    v-if="showStatus"
+                                    class="px-3 py-3 font-medium"
+                                >
+                                    Status
+                                </th>
+                                <th class="px-3 py-3 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y">
+                            <tr v-for="group in groups.data" :key="group.id">
+                                <td class="px-3 py-3 whitespace-nowrap">
+                                    <div class="font-medium">
+                                        {{ formatDate(group.departure_date) }}
+                                    </div>
+                                    <div class="text-xs text-muted-foreground">
+                                        {{
+                                            formatWeekday(group.departure_date)
+                                        }}
+                                        <template v-if="group.duration_days">
+                                            ·
+                                            {{ group.duration_days }}
+                                            days</template
+                                        >
+                                    </div>
+                                </td>
+                                <td class="px-3 py-3">
+                                    <div class="flex items-center gap-3">
+                                        <AirlineMark
+                                            :code="group.airline.code"
+                                            :name="group.airline.name"
+                                            :logo="group.airline.logo"
+                                            size="sm"
+                                        />
+                                        <div class="min-w-0 whitespace-nowrap">
+                                            <div class="font-medium">
+                                                {{ group.sector }}
+                                            </div>
+                                            <div
+                                                class="text-xs text-muted-foreground"
+                                            >
+                                                {{ group.airline.name }} ·
+                                                {{ group.group_type }}
+                                            </div>
+                                            <span
+                                                class="mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                                                :class="
+                                                    group.sourcing === 'direct'
+                                                        ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                                        : 'bg-sky-50 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300'
+                                                "
+                                            >
+                                                <component
+                                                    :is="
+                                                        group.sourcing ===
+                                                        'direct'
+                                                            ? Building
+                                                            : Handshake
+                                                    "
+                                                    class="size-3"
+                                                />
+                                                {{
+                                                    group.sourcing === 'direct'
+                                                        ? 'Direct'
+                                                        : (group.supplier ??
+                                                          'Outsourced')
+                                                }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-3 py-3 whitespace-nowrap">
+                                    <div class="font-medium tabular-nums">
+                                        {{ group.seats_available }} left of
+                                        {{ group.total_seats }}
+                                    </div>
+                                    <div class="text-xs text-muted-foreground">
+                                        {{ group.seats_confirmed }} confirmed ·
+                                        {{ group.seats_held }} on hold
+                                    </div>
+                                </td>
+                                <td
+                                    class="px-3 py-3 text-right whitespace-nowrap tabular-nums"
+                                >
+                                    {{ formatPKR(group.adult_fare) }}
+                                    <div
+                                        v-if="group.discount > 0"
+                                        class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400"
+                                    >
+                                        −{{ formatPKR(group.discount) }} /
+                                        booking
+                                    </div>
+                                </td>
+                                <td class="px-3 py-3 whitespace-nowrap">
+                                    <button
+                                        type="button"
+                                        class="group/window inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums transition hover:border-gold hover:bg-gold/10"
+                                        :title="`Change how long agencies have to pay for ${group.sector}`"
+                                        @click="windowFor = group"
+                                    >
+                                        <Clock
+                                            class="size-3.5 text-gold-dark"
+                                        />
+                                        {{ group.hold_minutes }} min
+                                        <Pencil
+                                            class="size-3 text-muted-foreground opacity-60 group-hover/window:opacity-100"
+                                        />
+                                    </button>
+                                </td>
+                                <td v-if="showStatus" class="px-3 py-3">
+                                    <StatusBadge :status="group.status" />
+                                </td>
+                                <td class="px-3 py-3">
+                                    <div
+                                        class="flex items-center justify-end gap-1"
+                                    >
+                                        <Button
+                                            v-if="group.status !== 'published'"
+                                            size="sm"
+                                            @click="
+                                                setStatus(group, 'published')
+                                            "
+                                            ><Send /> Publish</Button
+                                        >
+                                        <Button
+                                            v-else
+                                            size="sm"
+                                            variant="outline"
+                                            class="text-destructive hover:text-destructive"
+                                            @click="closing = group"
+                                            ><Ban /> Close</Button
+                                        >
+                                        <Button
+                                            size="icon-sm"
+                                            variant="outline"
+                                            as-child
+                                        >
+                                            <Link
+                                                :href="
+                                                    admin.bookings.index({
+                                                        query: {
+                                                            group: group.id,
+                                                        },
+                                                    })
+                                                "
+                                                :aria-label="`Bookings on ${group.sector}`"
+                                                title="Bookings"
+                                                ><Ticket
+                                            /></Link>
+                                        </Button>
+                                        <CopyGroupButton
+                                            :group="group"
+                                            icon-only
+                                        />
+                                        <Button
+                                            size="icon-sm"
+                                            variant="ghost"
+                                            as-child
+                                        >
+                                            <Link
+                                                :href="
+                                                    admin.groups.edit(group.id)
+                                                "
+                                                aria-label="Edit group"
+                                                title="Edit"
+                                                ><Pencil
+                                            /></Link>
+                                        </Button>
+                                        <Button
+                                            size="icon-sm"
+                                            variant="ghost"
+                                            class="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                            :aria-label="`Delete group ${group.sector}`"
+                                            :title="`Delete ${group.sector}`"
+                                            @click="deleting = group"
+                                            ><Trash2
+                                        /></Button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr v-if="groups.data.length === 0">
+                                <td
+                                    :colspan="showStatus ? 7 : 6"
+                                    class="px-4 py-10 text-center text-muted-foreground"
+                                >
+                                    No groups match these filters.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <Pagination
+                    :links="groups.links"
+                    :from="groups.from"
+                    :to="groups.to"
+                    :total="groups.total"
+                />
+            </div>
+        </div>
 
         <PaymentWindowDialog
             v-model:open="windowOpen"
