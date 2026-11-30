@@ -365,7 +365,7 @@ const activeFilters = computed(
                         </Button>
                     </div>
                     <div
-                        class="hidden gap-x-3 bg-gradient-to-r from-brown to-brown-light px-[31px] py-2.5 text-[11px] font-semibold tracking-wide text-cream uppercase xl:grid xl:grid-cols-[6rem_5.5rem_minmax(11rem,1fr)_4rem_3rem_2.5rem_2.5rem_7rem_6.5rem] dark:from-secondary dark:to-secondary"
+                        class="hidden gap-x-3 bg-gradient-to-r from-bar to-bar-end px-[31px] py-2.5 text-[11px] font-semibold tracking-wide text-white uppercase [text-shadow:0_1px_1px_rgb(0_0_0/0.18)] xl:grid xl:grid-cols-[6rem_5.5rem_minmax(11rem,1fr)_4rem_3rem_2.5rem_2.5rem_7rem_6.5rem] dark:from-secondary dark:to-secondary"
                     >
                         <span>Date</span>
                         <span>Flight</span>
