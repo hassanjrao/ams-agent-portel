@@ -55,13 +55,14 @@ const cancelling = ref(false);
 
 const confirmForm = useForm({
     pnr: props.booking.pnr ?? props.booking.supplier_pnr ?? '',
-    extra_discount: '' as number | '',
+    extra_discount_per_seat: '' as number | '',
 });
 
-// What the agency is charged once the additional discount comes off.
-const extraDiscount = computed(() =>
-    Math.max(0, Math.floor(Number(confirmForm.extra_discount) || 0)),
+// What the agency is charged once the additional discount, per seat, comes off.
+const extraPerSeat = computed(() =>
+    Math.max(0, Math.floor(Number(confirmForm.extra_discount_per_seat) || 0)),
 );
+const extraDiscount = computed(() => extraPerSeat.value * props.booking.seats);
 const toCharge = computed(() =>
     Math.max(0, props.booking.total_amount - extraDiscount.value),
 );
@@ -256,25 +257,29 @@ function cancel() {
                     </div>
                     <div class="grid gap-1.5">
                         <Label for="confirm-discount"
-                            >Additional discount, PKR (optional)</Label
+                            >Additional discount per seat, PKR (optional)</Label
                         >
                         <Input
                             id="confirm-discount"
-                            v-model="confirmForm.extra_discount"
+                            v-model="confirmForm.extra_discount_per_seat"
                             type="number"
                             min="0"
-                            :max="booking.total_amount"
+                            :max="
+                                Math.floor(booking.total_amount / booking.seats)
+                            "
                             placeholder="0"
                         />
                         <p class="text-xs text-muted-foreground">
-                            Agreed with the agency for this booking. It comes
-                            off what they're charged and shows on the booking
-                            and its PDF.
+                            Agreed with the agency, taken off each of this
+                            booking's {{ booking.seats }}
+                            {{ booking.seats === 1 ? 'seat' : 'seats' }}. It
+                            comes off what they're charged and shows on the
+                            booking and its PDF.
                         </p>
                         <InputError
                             :message="
                                 (confirmForm.errors as Record<string, string>)
-                                    .extra_discount
+                                    .extra_discount_per_seat
                             "
                         />
                     </div>
@@ -289,7 +294,13 @@ function cancel() {
                             v-if="extraDiscount > 0"
                             class="flex justify-between gap-2 text-emerald-700 dark:text-emerald-400"
                         >
-                            <dt>Additional discount</dt>
+                            <dt>
+                                Additional discount
+                                <span class="text-xs"
+                                    >({{ booking.seats }} ×
+                                    {{ formatPKR(extraPerSeat) }})</span
+                                >
+                            </dt>
                             <dd class="tabular-nums">
                                 − {{ formatPKR(extraDiscount) }}
                             </dd>

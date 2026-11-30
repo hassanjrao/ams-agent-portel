@@ -151,9 +151,9 @@ class BookingService
      * AMS confirms the seats (normally once payment is in) and the booking is charged to the agency.
      * A hold that has already run out can still be confirmed if its seats are still free.
      */
-    public function confirm(Booking $booking, User $admin, ?string $pnr = null, int $extraDiscount = 0): Booking
+    public function confirm(Booking $booking, User $admin, ?string $pnr = null, int $extraDiscountPerSeat = 0): Booking
     {
-        $booking = DB::transaction(function () use ($booking, $admin, $pnr, $extraDiscount) {
+        $booking = DB::transaction(function () use ($booking, $admin, $pnr, $extraDiscountPerSeat) {
             FlightGroup::query()->whereKey($booking->flight_group_id)->lockForUpdate()->firstOrFail();
             $booking = Booking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail();
 
@@ -168,10 +168,13 @@ class BookingService
                 }
             }
 
-            // A further discount AMS agreed with the agency, off what is charged; never below zero.
-            if ($extraDiscount < 0 || $extraDiscount > $booking->total_amount) {
-                throw ValidationException::withMessages(['extra_discount' => 'The discount can be at most '.number_format($booking->total_amount).', the booking total.']);
+            // A further discount AMS agreed with the agency, per seat, off what is charged; never below zero.
+            $extraDiscount = $extraDiscountPerSeat * $booking->seats;
+            if ($extraDiscountPerSeat < 0 || $extraDiscount > $booking->total_amount) {
+                $most = intdiv($booking->total_amount, max(1, $booking->seats));
+                throw ValidationException::withMessages(['extra_discount_per_seat' => 'The discount can be at most '.number_format($most).' per seat, the booking total.']);
             }
+            $booking->extra_discount_per_seat = $extraDiscountPerSeat;
             $booking->extra_discount = $extraDiscount;
             $booking->total_amount -= $extraDiscount;
 

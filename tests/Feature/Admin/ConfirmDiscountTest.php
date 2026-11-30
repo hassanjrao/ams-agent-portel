@@ -39,12 +39,14 @@ class ConfirmDiscountTest extends TestCase
         $booking = app(BookingService::class)->hold($this->agent, $group, adults: 3);
         $this->assertSame(514000, $booking->total_amount);
 
-        $this->actingAs($this->admin)->post("/admin/bookings/{$booking->id}/confirm", ['extra_discount' => 6000])
+        $this->actingAs($this->admin)->post("/admin/bookings/{$booking->id}/confirm", ['extra_discount_per_seat' => 2000])
             ->assertSessionHasNoErrors();
 
         $booking->refresh();
         $this->assertSame(BookingStatus::Confirmed, $booking->status);
         $this->assertSame(2000, $booking->discount_amount);
+        // Three seats at 2,000 each.
+        $this->assertSame(2000, $booking->extra_discount_per_seat);
         $this->assertSame(6000, $booking->extra_discount);
         $this->assertSame(508000, $booking->total_amount);
         $this->assertSame(508000, (int) LedgerEntry::query()->where('booking_id', $booking->id)->value('debit'));
@@ -56,6 +58,7 @@ class ConfirmDiscountTest extends TestCase
 
         $html = view('pdf.booking', app(BookingPdf::class)->data($booking, true))->render();
         $this->assertStringContainsString('Additional discount', $html);
+        $this->assertStringContainsString('3 seats &times; PKR 2,000', $html);
         $this->assertStringContainsString('PKR 508,000', $html);
 
         // Cancelling refunds what was actually charged.
@@ -73,10 +76,10 @@ class ConfirmDiscountTest extends TestCase
         $this->assertSame(0, $first->fresh()->extra_discount);
         $this->assertSame(100000, $first->fresh()->total_amount);
 
-        $this->actingAs($this->admin)->post("/admin/bookings/{$second->id}/confirm", ['extra_discount' => 150000])
-            ->assertSessionHasErrors('extra_discount');
-        $this->actingAs($this->admin)->post("/admin/bookings/{$second->id}/confirm", ['extra_discount' => -5])
-            ->assertSessionHasErrors('extra_discount');
+        $this->actingAs($this->admin)->post("/admin/bookings/{$second->id}/confirm", ['extra_discount_per_seat' => 100001])
+            ->assertSessionHasErrors('extra_discount_per_seat');
+        $this->actingAs($this->admin)->post("/admin/bookings/{$second->id}/confirm", ['extra_discount_per_seat' => -5])
+            ->assertSessionHasErrors('extra_discount_per_seat');
         $this->assertSame(BookingStatus::OnHold, $second->fresh()->status);
         $this->assertSame(100000, $second->fresh()->total_amount);
     }

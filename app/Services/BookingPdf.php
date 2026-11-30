@@ -107,6 +107,8 @@ class BookingPdf
             ], fn (array $row) => $row['count'] > 0)),
             'discount' => (int) $booking->discount_amount,
             'extraDiscount' => (int) $booking->extra_discount,
+            'extraDiscountPerSeat' => (int) $booking->extra_discount_per_seat,
+            'seats' => (int) $booking->seats,
             'total' => $booking->total_amount,
             'paxSummary' => collect([
                 [$booking->adults, 'adult', 'adults'],

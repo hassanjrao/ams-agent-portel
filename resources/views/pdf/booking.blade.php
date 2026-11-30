@@ -154,7 +154,8 @@
                 @endif
                 @if ($extraDiscount > 0)
                     <tr>
-                        <td colspan="2">Additional discount</td>
+                        <td>Additional discount</td>
+                        <td class="num muted">@if ($extraDiscountPerSeat > 0){{ $seats }} {{ $seats === 1 ? 'seat' : 'seats' }} &times; {{ $money($extraDiscountPerSeat) }}@endif</td>
                         <td class="num">- {{ $money($extraDiscount) }}</td>
                     </tr>
                 @endif

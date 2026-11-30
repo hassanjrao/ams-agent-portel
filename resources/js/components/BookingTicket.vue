@@ -130,7 +130,17 @@ defineProps<{ booking: BookingDetail }>();
                     v-if="booking.extra_discount > 0"
                     class="flex justify-between gap-2 text-emerald-700 dark:text-emerald-400"
                 >
-                    <dt>Additional discount</dt>
+                    <dt>
+                        Additional discount
+                        <span
+                            v-if="booking.extra_discount_per_seat > 0"
+                            class="text-xs"
+                            >({{ booking.seats }} ×
+                            {{
+                                formatPKR(booking.extra_discount_per_seat)
+                            }})</span
+                        >
+                    </dt>
                     <dd class="tabular-nums">
                         − {{ formatPKR(booking.extra_discount) }}
                     </dd>

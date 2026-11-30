@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property int $infant_fare
  * @property int $discount_amount The group's discount this booking got, already taken off total_amount.
  * @property int $extra_discount Further discount AMS gave when confirming, also taken off total_amount.
+ * @property int $extra_discount_per_seat The per-seat rate behind extra_discount (0 on bookings from before it was per seat).
  * @property int $total_amount
  * @property BookingStatus $status
  * @property Carbon|null $hold_expires_at
@@ -58,6 +59,7 @@ class Booking extends Model
             'infant_fare' => 'integer',
             'discount_amount' => 'integer',
             'extra_discount' => 'integer',
+            'extra_discount_per_seat' => 'integer',
             'total_amount' => 'integer',
             'confirmed_by' => 'integer',
             'cancelled_by' => 'integer',

@@ -79,11 +79,11 @@ class BookingController extends Controller
     {
         $data = $request->validate([
             'pnr' => ['nullable', 'string', 'max:20', 'alpha_num'],
-            // Optional further discount agreed with the agency, in PKR, off this booking.
-            'extra_discount' => ['nullable', 'integer', 'min:0', 'max:10000000'],
-        ], [], ['pnr' => 'PNR', 'extra_discount' => 'discount']);
+            // Optional further discount agreed with the agency, in PKR per seat, off this booking.
+            'extra_discount_per_seat' => ['nullable', 'integer', 'min:0', 'max:10000000'],
+        ], [], ['pnr' => 'PNR', 'extra_discount_per_seat' => 'discount']);
 
-        $this->bookings->confirm($booking, $request->user(), isset($data['pnr']) ? strtoupper($data['pnr']) : null, (int) ($data['extra_discount'] ?? 0));
+        $this->bookings->confirm($booking, $request->user(), isset($data['pnr']) ? strtoupper($data['pnr']) : null, (int) ($data['extra_discount_per_seat'] ?? 0));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "{$booking->reference} confirmed and charged to {$booking->agency->name}."]);
 
