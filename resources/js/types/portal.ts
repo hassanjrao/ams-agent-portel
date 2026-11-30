@@ -128,8 +128,9 @@ export type BookingDetail = Omit<BookingRow, 'agency' | 'passengers'> & {
     adult_fare: number;
     child_fare: number;
     infant_fare: number;
-    // Already taken off total_amount.
+    // Both already taken off total_amount: the group's discount, and any AMS gave on confirming.
     discount_amount: number;
+    extra_discount: number;
     seats: number;
     hold_expires_at: string | null;
     confirmed_at: string | null;

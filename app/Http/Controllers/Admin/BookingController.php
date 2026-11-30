@@ -77,9 +77,13 @@ class BookingController extends Controller
 
     public function confirm(Request $request, Booking $booking): RedirectResponse
     {
-        $data = $request->validate(['pnr' => ['nullable', 'string', 'max:20', 'alpha_num']], [], ['pnr' => 'PNR']);
+        $data = $request->validate([
+            'pnr' => ['nullable', 'string', 'max:20', 'alpha_num'],
+            // Optional further discount agreed with the agency, in PKR, off this booking.
+            'extra_discount' => ['nullable', 'integer', 'min:0', 'max:10000000'],
+        ], [], ['pnr' => 'PNR', 'extra_discount' => 'discount']);
 
-        $this->bookings->confirm($booking, $request->user(), isset($data['pnr']) ? strtoupper($data['pnr']) : null);
+        $this->bookings->confirm($booking, $request->user(), isset($data['pnr']) ? strtoupper($data['pnr']) : null, (int) ($data['extra_discount'] ?? 0));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "{$booking->reference} confirmed and charged to {$booking->agency->name}."]);
 

@@ -9,7 +9,7 @@ import {
     Phone,
     XCircle,
 } from '@lucide/vue';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import BookingPdfMenu from '@/components/BookingPdfMenu.vue';
 import BookingTicket from '@/components/BookingTicket.vue';
 import InputError from '@/components/InputError.vue';
@@ -55,7 +55,16 @@ const cancelling = ref(false);
 
 const confirmForm = useForm({
     pnr: props.booking.pnr ?? props.booking.supplier_pnr ?? '',
+    extra_discount: '' as number | '',
 });
+
+// What the agency is charged once the additional discount comes off.
+const extraDiscount = computed(() =>
+    Math.max(0, Math.floor(Number(confirmForm.extra_discount) || 0)),
+);
+const toCharge = computed(() =>
+    Math.max(0, props.booking.total_amount - extraDiscount.value),
+);
 const cancelForm = useForm({ reason: '' });
 
 function confirm() {
@@ -223,26 +232,77 @@ function cancel() {
                 <DialogHeader>
                     <DialogTitle>Confirm {{ booking.reference }}?</DialogTitle>
                     <DialogDescription
-                        >{{ formatPKR(booking.total_amount) }} is charged to
+                        >{{ formatPKR(toCharge) }} is charged to
                         {{ booking.agency.name }}'s statement and the agency is
                         emailed. Do this once the money is in or the agency has
                         credit.</DialogDescription
                     >
                 </DialogHeader>
-                <form class="grid gap-1.5" @submit.prevent="confirm">
-                    <Label for="confirm-pnr">PNR (optional)</Label>
-                    <Input
-                        id="confirm-pnr"
-                        v-model="confirmForm.pnr"
-                        class="font-mono uppercase"
-                    />
-                    <InputError
-                        :message="
-                            confirmForm.errors.pnr ||
-                            (confirmForm.errors as Record<string, string>)
-                                .status
-                        "
-                    />
+                <form class="grid gap-4" @submit.prevent="confirm">
+                    <div class="grid gap-1.5">
+                        <Label for="confirm-pnr">PNR (optional)</Label>
+                        <Input
+                            id="confirm-pnr"
+                            v-model="confirmForm.pnr"
+                            class="font-mono uppercase"
+                        />
+                        <InputError
+                            :message="
+                                confirmForm.errors.pnr ||
+                                (confirmForm.errors as Record<string, string>)
+                                    .status
+                            "
+                        />
+                    </div>
+                    <div class="grid gap-1.5">
+                        <Label for="confirm-discount"
+                            >Additional discount, PKR (optional)</Label
+                        >
+                        <Input
+                            id="confirm-discount"
+                            v-model="confirmForm.extra_discount"
+                            type="number"
+                            min="0"
+                            :max="booking.total_amount"
+                            placeholder="0"
+                        />
+                        <p class="text-xs text-muted-foreground">
+                            Agreed with the agency for this booking. It comes
+                            off what they're charged and shows on the booking
+                            and its PDF.
+                        </p>
+                        <InputError
+                            :message="
+                                (confirmForm.errors as Record<string, string>)
+                                    .extra_discount
+                            "
+                        />
+                    </div>
+                    <dl class="grid gap-1.5 rounded-xl bg-muted/50 p-3 text-sm">
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-muted-foreground">Booking total</dt>
+                            <dd class="tabular-nums">
+                                {{ formatPKR(booking.total_amount) }}
+                            </dd>
+                        </div>
+                        <div
+                            v-if="extraDiscount > 0"
+                            class="flex justify-between gap-2 text-emerald-700 dark:text-emerald-400"
+                        >
+                            <dt>Additional discount</dt>
+                            <dd class="tabular-nums">
+                                − {{ formatPKR(extraDiscount) }}
+                            </dd>
+                        </div>
+                        <div
+                            class="flex justify-between gap-2 border-t pt-1.5 font-semibold"
+                        >
+                            <dt>To charge</dt>
+                            <dd class="tabular-nums">
+                                {{ formatPKR(toCharge) }}
+                            </dd>
+                        </div>
+                    </dl>
                 </form>
                 <DialogFooter class="gap-2">
                     <Button variant="outline" @click="confirming = false"

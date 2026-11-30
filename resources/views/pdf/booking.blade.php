@@ -152,6 +152,12 @@
                         <td class="num">- {{ $money($discount) }}</td>
                     </tr>
                 @endif
+                @if ($extraDiscount > 0)
+                    <tr>
+                        <td colspan="2">Additional discount</td>
+                        <td class="num">- {{ $money($extraDiscount) }}</td>
+                    </tr>
+                @endif
                 <tr class="total">
                     <td colspan="2">Total</td>
                     <td class="num">{{ $money($total) }}</td>

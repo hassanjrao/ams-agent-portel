@@ -54,6 +54,7 @@ class BookingPresenter
             'child_fare' => $booking->child_fare,
             'infant_fare' => $booking->infant_fare,
             'discount_amount' => (int) $booking->discount_amount,
+            'extra_discount' => (int) $booking->extra_discount,
             'seats' => $booking->seats,
             'hold_expires_at' => $booking->hold_expires_at?->toIso8601String(),
             'confirmed_at' => $booking->confirmed_at?->toIso8601String(),
