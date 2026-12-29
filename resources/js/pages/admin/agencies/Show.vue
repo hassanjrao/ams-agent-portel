@@ -1,9 +1,19 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { Ban, CheckCircle2, Landmark } from '@lucide/vue';
+import { Ban, CheckCircle2, Landmark, Pencil } from '@lucide/vue';
+import { ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { balanceLabel, formatDate, formatPKR } from '@/lib/format';
 import admin from '@/routes/admin';
@@ -47,6 +57,40 @@ const form = useForm({
     status: '',
     admin_notes: props.agency.admin_notes ?? '',
 });
+
+// Correcting the agency's details: name, contact, phone, email and address.
+const editing = ref(false);
+const details = useForm({
+    name: '',
+    contact_person: '',
+    phone: '',
+    email: '',
+    city: '',
+    country: '',
+    address: '',
+});
+
+function openEdit() {
+    details.defaults({
+        name: props.agency.name,
+        contact_person: props.agency.contact_person,
+        phone: props.agency.phone,
+        email: props.agency.email,
+        city: props.agency.city,
+        country: props.agency.country,
+        address: props.agency.address ?? '',
+    });
+    details.reset();
+    details.clearErrors();
+    editing.value = true;
+}
+
+function saveDetails() {
+    details.submit(admin.agencies.update(props.agency.id), {
+        preserveScroll: true,
+        onSuccess: () => (editing.value = false),
+    });
+}
 
 function setStatus(status: 'active' | 'suspended') {
     form.status = status;
@@ -98,7 +142,12 @@ function setStatus(status: 'active' | 'suspended') {
 
         <div class="grid gap-4 md:grid-cols-3">
             <div class="panel p-5 md:col-span-2">
-                <h2 class="mb-3 font-medium">Details</h2>
+                <div class="mb-3 flex items-center justify-between gap-2">
+                    <h2 class="font-medium">Details</h2>
+                    <Button variant="outline" size="sm" @click="openEdit"
+                        ><Pencil /> Edit details</Button
+                    >
+                </div>
                 <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
                     <div>
                         <dt class="text-muted-foreground">Contact person</dt>
@@ -227,4 +276,92 @@ function setStatus(status: 'active' | 'suspended') {
             </table>
         </div>
     </div>
+
+    <Dialog v-model:open="editing">
+        <DialogContent>
+            <form class="grid gap-4" @submit.prevent="saveDetails">
+                <DialogHeader>
+                    <DialogTitle>Edit agency details</DialogTitle>
+                    <DialogDescription
+                        >Shown to AMS staff and on this agency's booking PDFs.
+                        Staff logins keep their own name and
+                        email.</DialogDescription
+                    >
+                </DialogHeader>
+                <div class="grid gap-2">
+                    <Label for="agency-name">Agency name</Label>
+                    <Input id="agency-name" v-model="details.name" required />
+                    <InputError :message="details.errors.name" />
+                </div>
+                <div class="grid gap-2 sm:grid-cols-2">
+                    <div class="grid gap-2">
+                        <Label for="agency-contact">Contact person</Label>
+                        <Input
+                            id="agency-contact"
+                            v-model="details.contact_person"
+                            required
+                        />
+                        <InputError :message="details.errors.contact_person" />
+                    </div>
+                    <div class="grid gap-2">
+                        <Label for="agency-phone">Phone</Label>
+                        <Input
+                            id="agency-phone"
+                            v-model="details.phone"
+                            type="tel"
+                            placeholder="0300 1234567"
+                            required
+                        />
+                        <InputError :message="details.errors.phone" />
+                    </div>
+                </div>
+                <div class="grid gap-2">
+                    <Label for="agency-email">Email</Label>
+                    <Input
+                        id="agency-email"
+                        v-model="details.email"
+                        type="email"
+                        required
+                    />
+                    <InputError :message="details.errors.email" />
+                </div>
+                <div class="grid gap-2 sm:grid-cols-2">
+                    <div class="grid gap-2">
+                        <Label for="agency-city">City</Label>
+                        <Input
+                            id="agency-city"
+                            v-model="details.city"
+                            required
+                        />
+                        <InputError :message="details.errors.city" />
+                    </div>
+                    <div class="grid gap-2">
+                        <Label for="agency-country">Country</Label>
+                        <Input
+                            id="agency-country"
+                            v-model="details.country"
+                            required
+                        />
+                        <InputError :message="details.errors.country" />
+                    </div>
+                </div>
+                <div class="grid gap-2">
+                    <Label for="agency-address">Address (optional)</Label>
+                    <Input id="agency-address" v-model="details.address" />
+                    <InputError :message="details.errors.address" />
+                </div>
+                <DialogFooter>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        @click="editing = false"
+                        >Cancel</Button
+                    >
+                    <Button type="submit" :disabled="details.processing"
+                        >Save</Button
+                    >
+                </DialogFooter>
+            </form>
+        </DialogContent>
+    </Dialog>
 </template>

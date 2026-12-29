@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\AgencyStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\AgencyRequest;
 use App\Http\Requests\StatementRequest;
 use App\Models\Agency;
 use App\Models\Booking;
@@ -88,6 +89,15 @@ class AgencyController extends Controller
                     'status' => $b->status->value,
                 ]),
         ]);
+    }
+
+    public function update(AgencyRequest $request, Agency $agency): RedirectResponse
+    {
+        $this->agencies->update($agency, $request->validated());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "{$agency->name}'s details saved."]);
+
+        return back();
     }
 
     public function updateStatus(Request $request, Agency $agency): RedirectResponse

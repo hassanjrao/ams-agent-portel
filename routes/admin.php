@@ -36,6 +36,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
     Route::get('agencies', [AgencyController::class, 'index'])->name('agencies.index');
     Route::get('agencies/{agency}', [AgencyController::class, 'show'])->name('agencies.show');
+    Route::put('agencies/{agency}', [AgencyController::class, 'update'])->name('agencies.update');
     Route::patch('agencies/{agency}/status', [AgencyController::class, 'updateStatus'])->name('agencies.status');
     Route::get('agencies/{agency}/ledger', [AgencyController::class, 'ledger'])->name('agencies.ledger');
     Route::post('agencies/{agency}/adjustments', [AgencyController::class, 'adjust'])->name('agencies.adjust');

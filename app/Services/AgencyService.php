@@ -51,6 +51,26 @@ class AgencyService
     }
 
     /**
+     * AMS corrects an agency's details. Its logins keep their own name and email.
+     *
+     * @param  array{name: string, contact_person: string, phone: string, email: string, city: string, country: string, address?: string|null}  $data
+     */
+    public function update(Agency $agency, array $data): Agency
+    {
+        $agency->fill([
+            'name' => trim($data['name']),
+            'contact_person' => trim($data['contact_person']),
+            'phone' => trim($data['phone']),
+            'email' => trim($data['email']),
+            'city' => trim($data['city']),
+            'country' => trim($data['country']),
+            'address' => isset($data['address']) ? trim($data['address']) ?: null : null,
+        ])->save();
+
+        return $agency;
+    }
+
+    /**
      * Approve (active) or suspend an agency. The first approval is stamped; a suspended agency keeps
      * its bookings and ledger, it just can't make new bookings.
      */
