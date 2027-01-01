@@ -40,9 +40,7 @@ defineOptions({
 });
 
 const agency = computed(() => usePage().props.myAgency);
-const canBook = computed(
-    () => agency.value?.status === 'active' && !agency.value.locked,
-);
+const canBook = computed(() => agency.value?.status === 'active');
 
 const form = useForm<{
     adults: number;
@@ -390,11 +388,7 @@ const errors = computed(() => form.errors as Partial<Record<string, string>>);
                     v-if="!canBook"
                     class="text-center text-xs text-muted-foreground"
                 >
-                    {{
-                        agency?.locked
-                            ? 'Booking is not available for your agency on the free plan.'
-                            : 'Booking opens once AMS approves your agency.'
-                    }}
+                    Booking opens once AMS approves your agency.
                 </p>
             </aside>
         </div>

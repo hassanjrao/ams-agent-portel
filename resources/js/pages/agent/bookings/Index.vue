@@ -55,9 +55,6 @@ watch(filters, () => {
     }, 300);
 });
 
-// An agency beyond the free plan sees its bookings but can't act on them.
-const locked = computed(() => !!usePage().props.myAgency?.locked);
-
 // Releasing a running hold from the list, after a confirmation.
 const releasing = ref<BookingRow | null>(null);
 const processing = ref(false);
@@ -201,9 +198,7 @@ function release() {
                             <div class="flex items-center justify-end gap-1.5">
                                 <!-- Paying opens the payment form on this booking. -->
                                 <Button
-                                    v-if="
-                                        booking.status === 'on_hold' && !locked
-                                    "
+                                    v-if="booking.status === 'on_hold'"
                                     size="sm"
                                     as-child
                                 >
@@ -217,9 +212,7 @@ function release() {
                                     >
                                 </Button>
                                 <Button
-                                    v-if="
-                                        booking.seconds_left !== null && !locked
-                                    "
+                                    v-if="booking.seconds_left !== null"
                                     size="sm"
                                     variant="outline"
                                     class="text-destructive hover:text-destructive"

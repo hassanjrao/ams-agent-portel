@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
-import { Hourglass, Lock, ShieldAlert } from '@lucide/vue';
+import { Hourglass, ShieldAlert } from '@lucide/vue';
 import { computed } from 'vue';
 
-// Why an agency can look but not act: suspended, beyond the free plan, or waiting for approval.
-// Suspension wins, then the free plan (approval alone wouldn't unlock it), then approval.
+// Why an agency can look but not act: suspended, or waiting for approval. Suspension wins.
 const agency = computed(() => usePage().props.myAgency);
 
 const state = computed(() => {
@@ -13,9 +12,6 @@ const state = computed(() => {
     }
     if (agency.value.status === 'suspended') {
         return 'suspended';
-    }
-    if (agency.value.locked) {
-        return 'locked';
     }
 
     return agency.value.status === 'pending' ? 'pending' : null;
@@ -33,22 +29,13 @@ const state = computed(() => {
         "
     >
         <component
-            :is="
-                state === 'pending'
-                    ? Hourglass
-                    : state === 'locked'
-                      ? Lock
-                      : ShieldAlert
-            "
+            :is="state === 'pending' ? Hourglass : ShieldAlert"
             class="mt-0.5 size-4 shrink-0"
         />
         <p v-if="state === 'pending'">
             <strong>{{ agency.name }} is waiting for approval.</strong>
             You can browse groups and fares now. AMS will email you as soon as
             your agency can book.
-        </p>
-        <p v-else-if="state === 'locked'">
-            <strong>View only.</strong> {{ agency.lockedMessage }}
         </p>
         <p v-else>
             <strong>{{ agency.name }} is suspended.</strong> New bookings and
